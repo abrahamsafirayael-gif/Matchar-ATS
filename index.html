@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://lstgvlmrgbohhnolivjj.supabase.co https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' https://lstgvlmrgbohhnolivjj.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: blob:; font-src 'self' data:; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Matchar ATS — Talento y Panel de Administración</title>
+  <style>
+    :root{
+      --bg:#0b1324;
+      --surface:#121e36;
+      --surface-2:#182746;
+      --ink:#f1f5f9;
+      --muted:#9fb0c7;
+      --line:#273a5e;
+      --accent:#2563eb;
+      --accent-hover:#1d4ed8;
+      --accent-soft:rgba(37,99,235,.16);
+      --ok:#16a34a;
+      --ok-soft:rgba(22,163,74,.16);
+      --err:#ef4444;
+      --err-soft:rgba(239,68,68,.16);
+      --warn:#f59e0b;
+      --warn-soft:rgba(245,158,11,.16);
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:var(--bg);
+      color:var(--ink);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      line-height:1.55;
+    }
+    .wrap{max-width:1040px;margin:0 auto;padding:24px 18px 64px;display:grid;gap:20px}
+    header.top{
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:16px 20px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:14px;
+      flex-wrap:wrap;
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:40px;height:40px;border-radius:12px;
+      background:linear-gradient(135deg,#2563eb,#38bdf8);
+      display:grid;place-items:center;font-weight:800;color:#fff;font-size:18px;
+    }
+    h1,h2,h3,p{margin:0}
+    h1{font-size:21px;letter-spacing:-.02em}
+    h2{font-size:18px;letter-spacing:-.01em}
+    h3{font-size:16px}
+    .muted{color:var(--muted);font-size:14px}
+    .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .badge{
+      display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+      border-radius:999px;font-size:12px;font-weight:700;
+      background:var(--surface-2);color:var(--ink);border:1px solid var(--line);
+    }
+    .badge.admin{background:var(--ok-soft);color:#86efac;border-color:rgba(22,163,74,.45)}
+    .badge.warn{background:var(--warn-soft);color:#fcd34d;border-color:rgba(245,158,11,.45)}
+
+    .hero{
+      background:linear-gradient(135deg,#172b54 0%,#101d38 55%,#12254a 100%);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:26px;
+      display:grid;
+      grid-template-columns:1.35fr 1fr;
+      gap:22px;
+      align-items:center;
+    }
+    @media(max-width:780px){.hero{grid-template-columns:1fr}}
+    .hero h2{font-size:clamp(24px,3.6vw,34px);line-height:1.15;margin-bottom:10px}
+    .price-card{
+      background:var(--surface);
+      border:1px solid #3b82f6;
+      border-radius:16px;
+      padding:20px;
+      display:grid;
+      gap:8px;
+    }
+    .price-usd{font-size:36px;font-weight:800;line-height:1.1;color:#fff}
+    .price-ars{font-size:15px;font-weight:700;color:#93c5fd}
+
+    .card{
+      background:var(--surface);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:22px;
+      display:grid;
+      gap:16px;
+    }
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+
+    label{display:grid;gap:6px;font-size:13px;font-weight:600;color:#cbd5e1}
+    input,select,textarea{
+      width:100%;padding:10px 12px;border-radius:10px;
+      border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;
+    }
+    textarea{min-height:84px;resize:vertical}
+    input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button,.btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
+      padding:10px 16px;border-radius:10px;border:1px solid transparent;
+      font:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;
+      background:var(--accent);color:#fff;
+    }
+    button:hover,.btn:hover{background:var(--accent-hover)}
+    button.sec,.btn.sec{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+    button.sec:hover,.btn.sec:hover{border-color:var(--accent)}
+    button.danger{background:var(--err-soft);border-color:rgba(239,68,68,.45);color:#fca5a5}
+    button.small{padding:7px 12px;font-size:13px}
+
+    .toast{
+      padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;
+      border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+    }
+    .toast.ok{background:var(--ok-soft);border-color:rgba(22,163,74,.45);color:#bbf7d0}
+    .toast.err{background:var(--err-soft);border-color:rgba(239,68,68,.45);color:#fecaca}
+
+    .candidates-list{display:grid;gap:12px}
+    .cand-item{
+      background:var(--bg);border:1px solid var(--line);border-radius:12px;
+      padding:14px 16px;display:flex;justify-content:space-between;align-items:flex-start;
+      gap:14px;flex-wrap:wrap;
+    }
+    .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .tag{
+      font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;
+      background:var(--accent-soft);color:#93c5fd;border:1px solid rgba(59,130,246,.3);
+    }
+    code{background:var(--bg);padding:2px 6px;border-radius:6px;font-size:12px;border:1px solid var(--line)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">M</div>
+        <div>
+          <h1>Matchar ATS</h1>
+          <p class="muted">Plataforma de selección y administración</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="connStatus" class="badge warn">Supabase: pendiente de clave</span>
+        <span id="sessionBadge" class="badge">Sin sesión</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="badge admin" style="margin-bottom:10px">Acceso Administrador + Candidatos</span>
+        <h2>Tu panel de Matchar ATS listo y funcionando.</h2>
+        <p class="muted">
+          Iniciá sesión con tu cuenta de administrador (<code>abrahamsafirayael@gmail.com</code>) o entrá en modo local para probar y editar precios sin bloqueos.
+        </p>
+      </div>
+      <div class="price-card" aria-live="polite">
+        <span class="muted">Tarifa activa</span>
+        <div class="price-usd" id="displayUsd">USD 30</div>
+        <div class="price-ars" id="displayArs">o $35.000 en pesos argentinos</div>
+        <small class="muted" id="priceSourceNote">Guardado local activo</small>
+      </div>
+    </section>
+
+    <div id="statusMsg" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- LOGIN / CUENTA -->
+    <section class="card" id="authSection">
+      <h2>1. Iniciar sesión o crear cuenta</h2>
+      <p class="muted">
+        Si ya asignaste tu contraseña por SQL Editor en Supabase, ingresá con tu correo y contraseña. Si todavía no configuraste tu clave o querés probar rápido, usá <strong>Entrar como Admin local</strong>.
+      </p>
+
+      <form id="loginForm" style="display:grid;gap:12px">
+        <div class="grid2">
+          <label>
+            Correo electrónico
+            <input type="email" id="loginEmail" required autocomplete="email" value="abrahamsafirayael@gmail.com">
+          </label>
+          <label>
+            Contraseña (mínimo 6 caracteres)
+            <input type="password" id="loginPassword" minlength="6" autocomplete="current-password" placeholder="Tu contraseña">
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" id="btnSignIn">Ingresar con Supabase</button>
+          <button type="button" class="sec" id="btnSignUp">Crear cuenta</button>
+          <button type="button" class="sec" id="btnLocalAdmin">Entrar como Admin local</button>
+        </div>
+      </form>
+
+      <div id="activeSessionBox" hidden style="display:grid;gap:10px">
+        <p id="activeSessionText" class="muted"></p>
+        <div class="actions">
+          <button type="button" class="danger small" id="btnSignOut">Cerrar sesión</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL ADMIN DE PRECIOS -->
+    <section class="card" id="adminSection" hidden>
+      <h2>2. Panel de Administrador — Cambiar precios</h2>
+      <p class="muted">
+        Actualizá el precio en USD y en pesos argentinos. Se refleja al instante en toda la app y se guarda en <code>localStorage</code> (y en Supabase si existe la tabla <code>config_precios</code>).
+      </p>
+      <form id="priceForm" style="display:grid;gap:12px">
+        <div class="grid2">
+          <label>
+            Precio en USD
+            <input type="number" id="priceUsdInput" min="1" step="1" required value="30">
+          </label>
+          <label>
+            Precio en Pesos Argentinos (ARS)
+            <input type="number" id="priceArsInput" min="100" step="100" required value="35000">
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" id="btnSavePrices">Guardar precios</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- CANDIDATOS Y BÚSQUEDA RÁPIDA -->
+    <section class="card" id="candidatesSection">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <h2>3. Candidatos y filtro rápido</h2>
+          <p class="muted">Buscá por nombre, rol, ciudad o habilidad, o agregá un candidato nuevo.</p>
+        </div>
+        <span id="candCount" class="badge">0 candidatos</span>
+      </div>
+
+      <div class="grid2">
+        <label>
+          Buscar candidato o habilidad
+          <input type="text" id="searchInput" placeholder="Ej: QA, SQL, contabilidad, Rosario...">
+        </label>
+        <label>
+          Filtrar por área
+          <select id="areaSelect">
+            <option value="Todas">Todas las áreas</option>
+            <option value="Tecnología">Tecnología</option>
+            <option value="Administración">Administración</option>
+            <option value="Comercial">Comercial</option>
+            <option value="Operaciones">Operaciones</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="candidatesList" class="candidates-list"></div>
+
+      <details style="margin-top:6px">
+        <summary style="cursor:pointer;font-weight:700;color:#93c5fd">+ Agregar candidato manualmente</summary>
+        <form id="addCandForm" style="display:grid;gap:12px;margin-top:12px">
+          <div class="grid2">
+            <label>
+              Nombre completo
+              <input type="text" id="candName" required placeholder="Ej: Sofía Pereyra">
+            </label>
+            <label>
+              Puesto / Perfil
+              <input type="text" id="candRole" required placeholder="Ej: QA Tester / Analista">
+            </label>
+          </div>
+          <div class="grid2">
+            <label>
+              Área
+              <select id="candArea">
+                <option value="Tecnología">Tecnología</option>
+                <option value="Administración">Administración</option>
+                <option value="Comercial">Comercial</option>
+                <option value="Operaciones">Operaciones</option>
+              </select>
+            </label>
+            <label>
+              Ubicación
+              <input type="text" id="candLoc" placeholder="Ej: Rosario, Santa Fe">
+            </label>
+          </div>
+          <label>
+            Habilidades (separadas por coma)
+            <input type="text" id="candSkills" placeholder="Ej: QA, SQL, Postman, Git">
+          </label>
+          <button type="submit" class="small">Guardar candidato</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <!-- Supabase JS (con fallback seguro si el CDN tarda o está bloqueado) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
