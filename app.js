@@ -6,7 +6,7 @@
      ========================================================================= */
   const SUPABASE_URL = 'https://lstgvlmrgbohhnolivjj.supabase.co';
   // Pegá acá tu clave pública completa (sb_publishable_...) desde Supabase -> Project Settings -> API Keys
-  const SUPABASE_KEY = '';
+  const SUPABASE_KEY = 'sb_publishable_okWo-ySY8-aWaaKUNy1t8g_jL7csE-n';
 
   const ADMIN_EMAILS = [
     'abrahamsafirayael@gmail.com'
