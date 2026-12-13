@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/ https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/ https://cdn.jsdelivr.net/npm/mammoth@1.11.0/; style-src 'self'; img-src 'self' data:; connect-src https://lstgvlmrgbohhnolivjj.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Matchar ATS | Talento que conecta</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="top"><div class="wrap nav">
+  <a class="brand" href="#"><span class="logo">M</span> Matchar <span class="ats">ATS</span></a>
+  <nav class="navlinks"><a href="#como-funciona">Cómo funciona</a><a href="#postular">Analizar mi CV</a><a href="#directorio">Directorio</a><a href="#mine" id="mineLink" hidden>Mi perfil</a><a href="#admin" id="adminLink" hidden>Administración</a></nav>
+  <button class="btn light" type="button" id="accountBtn">Ingresar / Crear cuenta</button>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap hero-grid">
+  <div>
+    <p class="seal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg> 100% verificado</p>
+    <h1 id="heroTitle">Tu próximo paso profesional empieza con una buena conexión.</h1>
+    <p id="heroText">Matchar ATS ayuda a presentar tu experiencia de forma clara, detectar oportunidades de mejora en tu CV y acercarte a quienes buscan talento. Una plataforma simple, accesible y pensada para el mercado argentino: menos barreras, más posibilidades.</p>
+    <div class="actions"><a class="btn primary" href="#postular">Evaluar mi CV</a><a class="btn light" href="#directorio">Explorar perfiles</a></div>
+  </div>
+  <aside class="sample">
+    <div id="priceBox" class="pricebox">
+      <h2>Pago único</h2>
+      <p class="usd">USD <span id="priceUsd">6</span></p>
+      <p class="ars">o <span id="priceArs">$10.000</span> en pesos argentinos</p>
+    </div>
+    <dl class="metrics">
+      <div><dt>Análisis inicial del CV</dt><dd>Gratis y en tu dispositivo</dd></div>
+      <div><dt>Perfiles publicados</dt><dd>Revisados y aprobados</dd></div>
+      <div><dt>Contacto</dt><dd>Directo por WhatsApp</dd></div>
+    </dl>
+  </aside>
+</div></section>
+
+<section class="wrap section" id="como-funciona">
+  <h2 id="howTitle">Una herramienta concreta para avanzar</h2>
+  <p class="muted">Matchar ATS simplifica la presentación de perfiles y el primer contacto profesional.</p>
+  <ol class="steps">
+    <li><b>Analizá tu CV.</b> Subí tu archivo y recibí una evaluación orientativa de estructura, datos clave y términos relevantes.</li>
+    <li><b>Solicitá tu publicación.</b> Completá tus datos, aboná el pago único y enviá tu solicitud para revisión.</li>
+    <li><b>Conectá con oportunidades.</b> Una vez aprobado, tu perfil aparece en el directorio con tu CV y contacto por WhatsApp.</li>
+  </ol>
+  <p class="notice gap"><b>Transparencia:</b> “100% verificado” significa que cada perfil publicado fue revisado y aprobado por la administración. Matchar ATS no es una agencia de empleo ni garantiza contrataciones.</p>
+</section>
+
+<section class="wrap section" id="areas">
+  <h2>Subí tu CV al área que corresponde</h2>
+  <p class="muted">Elegí un área o arrastrá tu archivo encima.</p>
+  <div class="folders" id="folders"></div>
+</section>
+
+<section class="wrap section" id="mine" hidden>
+  <h2>Mi perfil</h2>
+  <p class="muted">Podés modificar tus datos y tu CV sin volver a pagar. Cada cambio se revisa antes de publicarse.</p>
+  <div id="myProfiles" class="grid"></div>
+</section>
+
+<section class="wrap section" id="postular">
+  <h2 id="formTitle">Evaluá y publicá tu perfil</h2>
+  <p class="muted" id="formHelp">Completá tus datos y adjuntá tu CV. El análisis es gratis y no necesita cuenta.</p>
+  <form id="profileForm" class="panel form">
+    <label>Nombre y apellido *<input name="full_name" required minlength="3" maxlength="90" autocomplete="name" placeholder="Ej. María Pérez"></label>
+    <label>Puesto o área de interés *<input name="role" required minlength="2" maxlength="90" placeholder="Ej. Analista administrativo"></label>
+    <label>Área *<select name="area" required></select></label>
+    <label>Modalidad *<select name="modality"><option>Remoto</option><option>Híbrido</option><option>Presencial</option></select></label>
+    <label class="full">Ubicación: ciudad, código postal, provincia, país *<input name="location" required maxlength="140" placeholder="Ej. Pergamino, 2700, Buenos Aires, Argentina"></label>
+    <label class="full">WhatsApp (código de área + número, sin +54) *<input name="whatsapp" type="tel" maxlength="25" placeholder="Ej. 2477123456"></label>
+    <label class="full">Trayectoria profesional<textarea name="summary" maxlength="1500"></textarea></label>
+    <label class="full">Habilidades principales (separadas por coma)<input name="skills" maxlength="500" placeholder="Ej. Excel, atención al cliente, SQL"></label>
+    <label class="full">Enlace opcional a tu CV o LinkedIn<input name="cv_url" type="url" maxlength="300" placeholder="https://..."></label>
+    <label class="full upload">Adjuntá tu CV * (PDF, DOC o DOCX, máximo 8 MB)<input name="cv" type="file" accept=".pdf,.doc,.docx"></label>
+    <div class="full actions">
+      <button class="btn outline" type="button" id="analyzeBtn">Analizar CV gratis</button>
+      <button class="btn primary" type="submit" id="saveBtn">Continuar a publicación</button>
+      <button class="btn outline" type="button" id="cancelEdit" hidden>Cancelar edición</button>
+    </div>
+    <div class="full notice" id="scoreBox" hidden>
+      <b>Resultado orientativo: <span id="scoreValue">0</span>/100</b>
+      <progress id="scoreBar" max="100" value="0"></progress>
+      <ul id="suggestions"></ul>
+      <small>No es una puntuación universal ni predice decisiones de selección.</small>
+    </div>
+    <div class="full notice" id="payBox" hidden>
+      <div id="payData">
+        <b>Paso final. Pago único: USD <span id="payUsd">6</span> o <span id="payArs">$10.000</span> ARS</b>
+        <dl class="paydata">
+          <div><dt>Alias</dt><dd>abraham.safira <button type="button" class="btn outline small" data-copy="abraham.safira">Copiar</button></dd></div>
+          <div><dt>CBU / CVU</dt><dd>0000003100057643601332 <button type="button" class="btn outline small" data-copy="0000003100057643601332">Copiar</button></dd></div>
+          <div><dt>Titular</dt><dd>Safira Yael Abraham</dd></div>
+          <div><dt>Para pagar en dólares</dt><dd>Coordiná antes con soporte.</dd></div>
+        </dl>
+        <div id="tipBox">
+          <b>Propina opcional</b>
+          <p id="tipMessage">Por la buena onda y el mantenimiento de la página, podés sumar una propina opcional.</p>
+          <div class="actions">
+            <button type="button" class="btn outline small" data-tip="0">Sin propina</button>
+            <button type="button" class="btn outline small" data-tip="1000">$1.000</button>
+            <button type="button" class="btn outline small" data-tip="2500">$2.500</button>
+            <button type="button" class="btn outline small" data-tip="5000">$5.000</button>
+            <input id="customTip" type="number" min="0" step="100" placeholder="Otro monto ARS" aria-label="Otro monto de propina">
+          </div>
+        </div>
+        <p><b>Total a transferir en pesos: <span id="total"></span></b></p>
+        <label class="check"><input type="checkbox" name="paid"> Declaro que realicé la transferencia.</label>
+      </div>
+      <div class="actions"><button class="btn primary" type="button" id="paidBtn">Informar pago realizado</button></div>
+    </div>
+  </form>
+</section>
+
+<section class="wrap section" id="directorio">
+  <h2 id="dirTitle">Directorio de talento</h2>
+  <p class="muted">Perfiles aprobados disponibles para consulta y contacto.</p>
+  <div id="gate" class="panel center">
+    <p>Ingresá con tu correo para ver los perfiles, descargar CV y contactar.</p>
+    <button class="btn primary" type="button" id="gateBtn">Ingresar</button>
+  </div>
+  <div id="dirBox" hidden>
+    <div class="chips" id="chips"></div>
+    <input id="search" class="search" type="search" maxlength="80" placeholder="Buscar por nombre, puesto, habilidad o ubicación" aria-label="Buscar">
+    <div id="directory" class="grid"></div>
+  </div>
+</section>
+
+<section class="wrap section" id="thanks">
+  <div class="panel center">
+    <h2>¿Conseguiste empleo?</h2>
+    <p id="jobTipMessage">¿Conseguiste empleo a través de esta página? ¡Felicitaciones! Si querés agradecer, podés dejarnos una propina. Es totalmente voluntaria.</p>
+    <div class="actions middle">
+      <button type="button" class="btn outline" data-thanks="2000">$2.000</button>
+      <button type="button" class="btn outline" data-thanks="5000">$5.000</button>
+      <button type="button" class="btn outline" data-thanks="10000">$10.000</button>
+    </div>
+    <p id="thanksAmount" role="status">Elegí un monto o transferí el que quieras.</p>
+    <p>Alias: <b>abraham.safira</b>. Titular: <b>Safira Yael Abraham</b>.</p>
+    <button type="button" class="btn primary" data-copy="abraham.safira">Copiar alias</button>
+  </div>
+</section>
+
+<section class="wrap section" id="admin" hidden>
+  <h2>Panel de administración</h2>
+  <p class="muted">Solo tu cuenta puede ver este panel y guardar cambios.</p>
+  <h3 class="gap">Solicitudes pendientes</h3>
+  <div id="pending" class="grid"></div>
+  <form id="settingsForm" class="panel form gap">
+    <h3 class="full">Precio</h3>
+    <label>Pago único en USD<input name="precio_usd" type="number" min="0" max="100000" step="0.01" required></label>
+    <label>Pago único en pesos (ARS)<input name="precio_ars" type="number" min="0" max="100000000" step="1" required></label>
+    <h3 class="full">Textos</h3>
+    <label class="full">Título principal<input name="titulo" required maxlength="90"></label>
+    <label class="full">Descripción principal<textarea name="bajada" required maxlength="400"></textarea></label>
+    <label>Título “Cómo funciona”<input name="howTitle" maxlength="90"></label>
+    <label>Título del directorio<input name="dirTitle" maxlength="90"></label>
+    <label class="full">Mensaje de propina al publicar<input name="tipMessage" maxlength="200"></label>
+    <label class="full">Mensaje de propina por conseguir empleo<textarea name="jobTipMessage" maxlength="300"></textarea></label>
+    <h3 class="full">Mostrar u ocultar</h3>
+    <label class="check"><input type="checkbox" name="showHow"> Cómo funciona</label>
+    <label class="check"><input type="checkbox" name="showPost"> Evaluá y publicá</label>
+    <label class="check"><input type="checkbox" name="showDir"> Directorio</label>
+    <label class="check"><input type="checkbox" name="showPay"> Pago</label>
+    <label class="check"><input type="checkbox" name="showTip"> Propina al publicar</label>
+    <label class="check"><input type="checkbox" name="showJobTip"> Propina por conseguir empleo</label>
+    <h3 class="full">Áreas</h3>
+    <div class="full" id="areasAdmin"></div>
+    <label>Nueva área<input id="newArea" maxlength="40" placeholder="Ej. Producto / UX"></label>
+    <div class="actions"><button type="button" class="btn outline" id="addArea">Agregar área</button></div>
+    <div class="full actions"><button class="btn primary" type="submit">Guardar cambios</button></div>
+  </form>
+</section>
+</main>
+
+<footer class="footer"><div class="wrap">© Matchar ATS · Soporte: <a href="mailto:soportematch.ar@gmail.com">soportematch.ar@gmail.com</a><br>
+<small>Tus datos de perfil son visibles para usuarios registrados una vez aprobados. Para eliminarlos, escribí a soporte.</small></div></footer>
+
+<dialog id="account" aria-labelledby="accountTitle">
+  <h3 id="accountTitle">Ingresar o crear cuenta</h3>
+  <form id="loginStep">
+    <p class="muted">Si ya tenés cuenta, ingresá. Si no, completá los datos y tocá Crear cuenta.</p>
+    <label>Correo electrónico<input id="email" type="email" required maxlength="120" autocomplete="username"></label>
+    <label>Contraseña (mínimo 8 caracteres)<input id="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password"></label>
+    <div class="actions"><button class="btn primary" type="submit" id="loginBtn">Ingresar</button><button class="btn outline" type="button" id="signupBtn">Crear cuenta</button><button class="btn outline close" type="button">Cancelar</button></div>
+    <p class="muted">¿Olvidaste tu contraseña? Escribí a soportematch.ar@gmail.com</p>
+  </form>
+  <div id="sessionStep" hidden>
+    <p>Sesión iniciada como <b id="sessionEmail"></b></p>
+    <form id="passwordForm">
+      <label>Nueva contraseña<input id="newPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+      <div class="actions"><button class="btn outline" type="submit">Cambiar contraseña</button></div>
+    </form>
+    <div class="actions"><button class="btn primary" type="button" id="logoutBtn">Cerrar sesión</button><button class="btn outline close" type="button">Cerrar</button></div>
+  </div>
+  <p class="muted" id="accountMsg" role="status"></p>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js" integrity="sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.11.0/mammoth.browser.min.js" integrity="sha384-t9eMqh3OtJXZhvLtmol8r2+23t6vg1GDo1UeyP55BEQdCI67GW2u8Nso+Yzo5m9r" crossorigin="anonymous"></script>
+<script src="app.js"></script>
+</body>
+</html>
