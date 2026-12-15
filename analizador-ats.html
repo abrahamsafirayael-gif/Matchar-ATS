@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analizador ATS gratis — Matchar ATS</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--muted:#5b6478;--brand:#3b5bdb;--ok:#2b8a3e;--warn:#e67700;--bad:#c92a2a;--line:#e3e6ef}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+  label{display:block;font-weight:600;margin:14px 0 6px;font-size:.95rem}
+  .opt{font-weight:400;color:var(--muted)}
+  input[type=email],input[type=tel],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--muted)}
+  .drop.over{border-color:var(--brand);background:#f0f3ff}
+  .drop strong{color:var(--ink)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  .check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:16px;font-size:.88rem;color:var(--muted)}
+  .check input{margin-top:4px}
+  button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.6;cursor:wait}
+  .err{color:var(--bad);font-size:.85rem;margin-top:4px;min-height:1em}
+  .score{display:flex;align-items:center;gap:18px}
+  .ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;font-weight:800;color:#fff;flex:none}
+  .list{list-style:none;padding:0;margin:8px 0 0}
+  .list li{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+  .tag{flex:none;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;height:fit-content;margin-top:2px}
+  .t-ok{background:var(--ok)}.t-warn{background:var(--warn)}.t-bad{background:var(--bad)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{padding:3px 10px;border-radius:99px;font-size:.82rem;border:1px solid var(--line)}
+  .chip.ok{background:#ebfbee;border-color:#b2f2bb}.chip.miss{background:#fff5f5;border-color:#ffc9c9}
+  .hidden{display:none}
+  .note{font-size:.82rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="ats-analyzer">
+  <h1>Analizá tu CV gratis</h1>
+  <p class="sub">Mirá cómo lo leería un filtro ATS. El análisis se hace en tu navegador: el archivo no se sube a ningún servidor.</p>
+
+  <form class="card" id="ats-form" novalidate>
+    <label>Tu CV <span class="opt">(PDF, DOCX o TXT, máx. 5 MB)</span></label>
+    <div class="drop" id="drop" tabindex="0">
+      <strong>Arrastrá el archivo acá</strong> o hacé clic para elegirlo
+      <div id="fname" class="note" style="margin-top:6px"></div>
+    </div>
+    <input type="file" id="file" accept=".pdf,.docx,.txt" class="hidden">
+    <div class="err" id="err-file"></div>
+
+    <div class="row">
+      <div>
+        <label for="email">Email <span style="color:var(--bad)">*</span></label>
+        <input type="email" id="email" placeholder="tu@email.com" autocomplete="email" required>
+        <div class="err" id="err-email"></div>
+      </div>
+      <div>
+        <label for="phone">Teléfono <span class="opt">(opcional)</span></label>
+        <input type="tel" id="phone" placeholder="+54 9 341 000 0000" autocomplete="tel">
+        <div class="err" id="err-phone"></div>
+      </div>
+    </div>
+
+    <label for="job">Oferta de trabajo <span class="opt">(opcional, pegá el texto para medir coincidencia de palabras clave)</span></label>
+    <textarea id="job" placeholder="Pegá acá la descripción del puesto..."></textarea>
+
+    <label class="check"><input type="checkbox" id="consent">
+      <span>Acepto que Matchar ATS guarde mi email (y teléfono, si lo completé) para contactarme sobre mi resultado.</span></label>
+    <div class="err" id="err-consent"></div>
+
+    <button type="submit" id="btn">Analizar mi CV</button>
+  </form>
+
+  <div id="result" class="hidden"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+/* ===== CONFIG (opcional) =====
+   Para guardar los contactos en Supabase, completá estos dos valores y creá la tabla:
+
+   create table ats_leads (
+     id bigint generated always as identity primary key,
+     email text not null,
+     phone text,
+     score int,
+     created_at timestamptz default now()
+   );
+   alter table ats_leads enable row level security;
+   create policy "insert anonimo" on ats_leads for insert to anon with check (true);
+
+   Usá SOLO la anon key (pública). Nunca la service_role key en el navegador. */
+const SUPABASE_URL = "";      // ej: "https://xxxx.supabase.co"
+const SUPABASE_ANON_KEY = ""; // anon public key
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = id => document.getElementById(id);
+let currentFile = null;
+
+/* ---------- carga de archivo ---------- */
+const drop = $("drop"), fileInput = $("file");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") fileInput.click(); });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+
+function setFile(f){
+  $("err-file").textContent = "";
+  if (!f) return;
+  const ext = f.name.split(".").pop().toLowerCase();
+  if (!["pdf","docx","txt"].includes(ext)) { $("err-file").textContent = "Formato no soportado. Usá PDF, DOCX o TXT."; return; }
+  if (f.size > 5 * 1024 * 1024) { $("err-file").textContent = "El archivo supera los 5 MB."; return; }
+  currentFile = f;
+  $("fname").textContent = "📄 " + f.name;
+}
+
+/* ---------- extracción de texto ---------- */
+async function extractText(file){
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (ext === "txt") return await file.text();
+  const buf = await file.arrayBuffer();
+  if (ext === "docx") {
+    const r = await mammoth.extractRawText({ arrayBuffer: buf });
+    return r.value;
+  }
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let out = "", pages = pdf.numPages;
+  for (let i = 1; i <= pages; i++) {
+    const page = await pdf.getPage(i);
+    const c = await page.getTextContent();
+    out += c.items.map(it => it.str).join(" ") + "\n";
+  }
+  return { text: out, pages };
+}
+
+/* ---------- análisis ---------- */
+const STOP = new Set(("de la el en y a los las del se por con para un una que su al lo como mas más o es son sus este esta "+
+  "the and of to in for with on at by an as is are be or our we you your will from that this have has").split(" "));
+
+function tokens(t){
+  return (t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").match(/[a-z0-9+#.]{3,}/g) || [])
+    .filter(w => !STOP.has(w));
+}
+
+function analyze(text, pages, jobText){
+  const checks = [];
+  const add = (status, title, detail, pts) => checks.push({ status, title, detail, pts });
+  const lower = text.toLowerCase();
+  const words = (text.match(/\S+/g) || []).length;
+
+  // Texto legible (clave para ATS)
+  if (words < 80) add("bad","No se pudo leer texto suficiente","Parece un PDF escaneado o hecho con imágenes. Un ATS no lo leería. Exportalo desde Word/Docs como PDF con texto seleccionable.",0);
+  else add("ok","El texto se puede leer",`Se detectaron ${words} palabras.`,15);
+
+  // Contacto
+  const hasEmail = /[\w.+-]+@[\w-]+\.[\w.-]+/.test(text);
+  const hasPhone = /(\+?\d[\d\s().-]{7,}\d)/.test(text);
+  if (hasEmail && hasPhone) add("ok","Datos de contacto","Email y teléfono presentes en el CV.",15);
+  else if (hasEmail || hasPhone) add("warn","Datos de contacto incompletos",`Falta ${hasEmail ? "el teléfono" : "el email"} en el CV.`,8);
+  else add("bad","Sin datos de contacto legibles","Incluí email y teléfono como texto, no dentro de imágenes o encabezados.",0);
+
+  // Secciones
+  const sections = {
+    "Experiencia": /experiencia|experience|historial laboral|trayectoria/,
+    "Educación": /educaci[oó]n|education|formaci[oó]n|estudios/,
+    "Habilidades": /habilidades|skills|competencias|conocimientos|tecnolog[ií]as/
+  };
+  const missing = Object.keys(sections).filter(k => !sections[k].test(lower));
+  if (!missing.length) add("ok","Secciones estándar","Se encontraron Experiencia, Educación y Habilidades.",20);
+  else add(missing.length === 3 ? "bad" : "warn","Faltan secciones clave",`No se detectó: ${missing.join(", ")}. Usá títulos estándar para que el ATS las reconozca.`, 20 - missing.length * 7);
+
+  // Fechas
+  const dates = (text.match(/\b(19|20)\d{2}\b/g) || []).length;
+  if (dates >= 3) add("ok","Fechas en la experiencia",`Se detectaron ${dates} años/fechas.`,10);
+  else add("warn","Pocas fechas","Indicá mes/año de inicio y fin en cada puesto.",4);
+
+  // Longitud
+  if (pages && pages > 2) add("warn","CV extenso",`Tiene ${pages} páginas. Lo ideal son 1–2.`,5);
+  else if (words > 1100) add("warn","CV extenso","Más de 1100 palabras. Condensalo a lo más relevante.",5);
+  else add("ok","Longitud adecuada","Extensión razonable para un ATS y para un reclutador.",10);
+
+  // Logros medibles
+  const nums = (text.match(/\d+\s?(%|k|usd|\$|clientes|usuarios|ventas|proyectos)/gi) || []).length;
+  if (nums >= 3) add("ok","Logros medibles",`Se encontraron ${nums} métricas.`,10);
+  else add("warn","Pocos logros medibles","Sumá números: porcentajes, montos, tamaños de equipo, resultados.",4);
+
+  // Caracteres problemáticos
+  const weird = (text.match(/[■□●◆►★☎✉❖]/g) || []).length;
+  if (weird > 5) add("warn","Símbolos especiales","Hay íconos o viñetas raras que algunos ATS leen mal. Usá viñetas simples (-, •).",3);
+  else add("ok","Caracteres compatibles","No se detectaron símbolos problemáticos.",5);
+
+  // Keywords vs oferta
+  let kw = null;
+  if (jobText && jobText.trim().length > 40) {
+    const freq = {};
+    tokens(jobText).forEach(w => freq[w] = (freq[w] || 0) + 1);
+    const top = Object.entries(freq).sort((a,b) => b[1]-a[1] || b[0].length-a[0].length).slice(0,25).map(e => e[0]);
+    const cvSet = new Set(tokens(text));
+    const found = top.filter(w => cvSet.has(w)), miss = top.filter(w => !cvSet.has(w));
+    const ratio = top.length ? found.length / top.length : 0;
+    kw = { found, miss, ratio };
+    const pts = Math.round(ratio * 15);
+    add(ratio >= .6 ? "ok" : ratio >= .35 ? "warn" : "bad", "Coincidencia con la oferta",
+        `Tu CV contiene ${found.length} de las ${top.length} palabras más repetidas en la oferta (${Math.round(ratio*100)}%).`, pts);
+  } else {
+    add("warn","Sin oferta para comparar","Pegá la descripción del puesto para medir coincidencia de palabras clave.",8);
+  }
+
+  const max = 100;
+  const score = Math.max(0, Math.min(max, checks.reduce((s,c) => s + c.pts, 0)));
+  return { score, checks, kw };
+}
+
+/* ---------- UI de resultados ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABEL = { ok:"OK", warn:"Mejorar", bad:"Crítico" };
+
+function render(r){
+  const color = r.score >= 75 ? "var(--ok)" : r.score >= 50 ? "var(--warn)" : "var(--bad)";
+  const verdict = r.score >= 75 ? "Buen nivel para pasar filtros ATS." : r.score >= 50 ? "Aceptable, pero con puntos para mejorar." : "Riesgo alto de ser descartado por un ATS.";
+  let html = `<div class="card"><div class="score">
+      <div class="ring" style="background:${color}">${r.score}</div>
+      <div><h2 style="margin:0">Puntaje ATS: ${r.score}/100</h2><div class="sub" style="margin:4px 0 0">${verdict}</div></div></div>
+      <ul class="list">` +
+    r.checks.map(c => `<li><span class="tag t-${c.status}">${LABEL[c.status]}</span>
+      <div><strong>${esc(c.title)}</strong><div class="note">${esc(c.detail)}</div></div></li>`).join("") +
+    `</ul></div>`;
+  if (r.kw) {
+    html += `<div class="card"><h3 style="margin:0 0 4px">Palabras clave de la oferta</h3>
+      <div class="note">Verde: ya están en tu CV. Rojo: sumalas solo si realmente aplican a tu experiencia.</div>
+      <div class="chips">${r.kw.found.map(w => `<span class="chip ok">${esc(w)}</span>`).join("")}
+      ${r.kw.miss.map(w => `<span class="chip miss">${esc(w)}</span>`).join("")}</div></div>`;
+  }
+  $("result").innerHTML = html;
+  $("result").classList.remove("hidden");
+  $("result").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+/* ---------- guardado de contacto (opcional) ---------- */
+async function saveLead(email, phone, score){
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+  try {
+    await fetch(SUPABASE_URL + "/rest/v1/ats_leads", {
+      method: "POST",
+      headers: { "Content-Type":"application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, Prefer: "return=minimal" },
+      body: JSON.stringify({ email, phone: phone || null, score })
+    });
+  } catch (e) { console.warn("No se pudo guardar el contacto", e); }
+}
+
+/* ---------- submit ---------- */
+$("ats-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  ["err-file","err-email","err-phone","err-consent"].forEach(i => $(i).textContent = "");
+  const email = $("email").value.trim(), phone = $("phone").value.trim();
+  let ok = true;
+
+  if (!currentFile) { $("err-file").textContent = "Subí tu CV para analizarlo."; ok = false; }
+  if (!email) { $("err-email").textContent = "El email es obligatorio."; ok = false; }
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $("err-email").textContent = "Ingresá un email válido."; ok = false; }
+  if (phone) {
+    const digits = phone.replace(/\D/g, "");
+    if (!/^[+\d][\d\s().-]*$/.test(phone) || digits.length < 7 || digits.length > 15) { $("err-phone").textContent = "Teléfono inválido (7 a 15 dígitos)."; ok = false; }
+  }
+  if (!$("consent").checked) { $("err-consent").textContent = "Necesitamos tu consentimiento para continuar."; ok = false; }
+  if (!ok) return;
+
+  const btn = $("btn"); btn.disabled = true; btn.textContent = "Analizando...";
+  try {
+    const ex = await extractText(currentFile);
+    const text = typeof ex === "string" ? ex : ex.text;
+    const pages = typeof ex === "string" ? null : ex.pages;
+    const result = analyze(text, pages, $("job").value);
+    render(result);
+    saveLead(email, phone, result.score);
+  } catch (err) {
+    console.error(err);
+    $("err-file").textContent = "No se pudo leer el archivo. Probá con otro PDF/DOCX o pegá el contenido en un TXT.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Analizar mi CV";
+  }
+});
+</script>
+</body>
+</html>
