@@ -47,94 +47,6 @@ function setFile(f) {
   $("fname").textContent = f.name;
 }
 
-/* ---------- extracción de texto ---------- */
-async function extractText(file) {
-  const ext = file.name.split(".").pop().toLowerCase();
-  if (ext === "txt") return { text: await file.text(), pages: null };
-  const buf = await file.arrayBuffer();
-  if (ext === "docx") {
-    const r = await mammoth.extractRawText({ arrayBuffer: buf });
-    return { text: r.value, pages: null };
-  }
-  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-  let text = "";
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const c = await page.getTextContent();
-    text += c.items.map(it => it.str).join(" ") + "\n";
-  }
-  return { text, pages: pdf.numPages };
-}
-
-/* ---------- análisis ---------- */
-const STOP = new Set(("de la el en y a los las del se por con para un una que su al lo como mas más o es son sus este esta " +
-  "the and of to in for with on at by an as is are be or our we you your will from that this have has").split(" "));
-
-function tokens(t) {
-  return (t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[a-z0-9+#.]{3,}/g) || [])
-    .map(w => w.replace(/^\.+|\.+$/g, "")).filter(w => w.length >= 3 && !STOP.has(w));
-}
-
-function analyze(text, pages, jobText) {
-  const checks = [];
-  const add = (status, title, detail, pts) => checks.push({ status, title, detail, pts });
-  const lower = text.toLowerCase();
-  const words = (text.match(/\S+/g) || []).length;
-
-  if (words < 80) add("bad", "No se pudo leer texto suficiente", "Parece un PDF escaneado o hecho con imágenes: un ATS no lo leería. Exportalo desde Word o Google Docs como PDF con texto seleccionable.", 0);
-  else add("ok", "El texto se puede leer", `Se detectaron ${words} palabras.`, 15);
-
-  const hasEmail = /[\w.+-]+@[\w-]+\.[\w.-]+/.test(text);
-  const hasPhone = /\+?\d[\d\s().-]{7,}\d/.test(text);
-  if (hasEmail && hasPhone) add("ok", "Datos de contacto", "Email y teléfono presentes en el CV.", 15);
-  else if (hasEmail || hasPhone) add("warn", "Datos de contacto incompletos", `Falta ${hasEmail ? "el teléfono" : "el email"} en el CV.`, 8);
-  else add("bad", "Sin datos de contacto legibles", "Incluí email y teléfono como texto, no dentro de imágenes ni de encabezados.", 0);
-
-  const sections = {
-    "Experiencia": /experiencia|experience|historial laboral|trayectoria/,
-    "Educación": /educaci[oó]n|education|formaci[oó]n|estudios/,
-    "Habilidades": /habilidades|skills|competencias|conocimientos|tecnolog[ií]as/
-  };
-  const missing = Object.keys(sections).filter(k => !sections[k].test(lower));
-  if (!missing.length) add("ok", "Secciones estándar", "Se encontraron Experiencia, Educación y Habilidades.", 20);
-  else add(missing.length === 3 ? "bad" : "warn", "Faltan secciones clave",
-    `No se detectó: ${missing.join(", ")}. Usá títulos estándar para que el ATS las reconozca.`, 20 - missing.length * 7);
-
-  const dates = (text.match(/\b(19|20)\d{2}\b/g) || []).length;
-  if (dates >= 3) add("ok", "Fechas en la experiencia", `Se detectaron ${dates} años o fechas.`, 10);
-  else add("warn", "Pocas fechas", "Indicá mes y año de inicio y fin en cada puesto.", 4);
-
-  if (pages && pages > 2) add("warn", "CV extenso", `Tiene ${pages} páginas. Lo ideal son 1 o 2.`, 5);
-  else if (words > 1100) add("warn", "CV extenso", "Más de 1100 palabras. Condensalo a lo más relevante.", 5);
-  else add("ok", "Longitud adecuada", "Extensión razonable para un ATS y para un reclutador.", 10);
-
-  const nums = (text.match(/\d+\s?(%|k\b|usd|\$|clientes|usuarios|ventas|proyectos)/gi) || []).length;
-  if (nums >= 3) add("ok", "Logros medibles", `Se encontraron ${nums} métricas.`, 10);
-  else add("warn", "Pocos logros medibles", "Sumá números: porcentajes, montos, tamaño de equipos, resultados.", 4);
-
-  const weird = (text.match(/[■□●◆►★☎✉❖]/g) || []).length;
-  if (weird > 5) add("warn", "Símbolos especiales", "Hay íconos o viñetas poco comunes que algunos ATS leen mal. Usá viñetas simples (-, •).", 3);
-  else add("ok", "Caracteres compatibles", "No se detectaron símbolos problemáticos.", 5);
-
-  let kw = null;
-  if (jobText && jobText.trim().length > 40) {
-    const freq = {};
-    tokens(jobText).forEach(w => { freq[w] = (freq[w] || 0) + 1; });
-    const top = Object.entries(freq).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 25).map(e => e[0]);
-    const cvSet = new Set(tokens(text));
-    const found = top.filter(w => cvSet.has(w)), miss = top.filter(w => !cvSet.has(w));
-    const ratio = top.length ? found.length / top.length : 0;
-    kw = { found, miss };
-    add(ratio >= .6 ? "ok" : ratio >= .35 ? "warn" : "bad", "Coincidencia con la oferta",
-      `Tu CV contiene ${found.length} de las ${top.length} palabras más repetidas en la oferta (${Math.round(ratio * 100)}%).`, Math.round(ratio * 15));
-  } else {
-    add("warn", "Sin oferta para comparar", "Pegá la descripción del puesto para medir la coincidencia de palabras clave.", 8);
-  }
-
-  const score = Math.max(0, Math.min(100, checks.reduce((s, c) => s + c.pts, 0)));
-  return { score, checks, kw };
-}
-
 /* ---------- resultados (DOM seguro, sin innerHTML) ---------- */
 const LABEL = { ok: "OK", warn: "Mejorar", bad: "Crítico" };
 
@@ -171,14 +83,37 @@ function render(r) {
   card.append(head, ul);
   root.append(card);
 
-  if (r.kw) {
+  /* lectura por cada ATS */
+  const vc = el("div", "card");
+  vc.append(el("h3", "", "Cómo lo leería cada ATS"), el("p", "muted", ATSEngine.DISCLAIMER));
+  r.vendors.forEach(v => {
+    const box = el("div", "vendor");
+    const top = el("div", "vtop");
+    const sc = el("b", "vscore", v.score + "%");
+    sc.style.color = v.score >= 75 ? "#116434" : v.score >= 50 ? "#B25E00" : "#9F1D1D";
+    top.append(el("strong", "", v.name), sc);
+    box.append(top, el("div", "muted", v.info));
+    const nl = el("ul", "vnotes");
+    v.notes.slice(0, 4).forEach(n => nl.append(el("li", "n-" + n.lvl, n.t)));
+    box.append(nl);
+    vc.append(box);
+  });
+  root.append(vc);
+
+  if (r.cov) {
     const kc = el("div", "card");
-    kc.append(el("h3", "", "Palabras clave de la oferta"),
-      el("p", "muted", "Verde: ya están en tu CV. Rojo: sumalas solo si realmente aplican a tu experiencia."));
-    const chips = el("div", "chips");
-    r.kw.found.forEach(w => chips.append(el("span", "chip ok", w)));
-    r.kw.miss.forEach(w => chips.append(el("span", "chip miss", w)));
-    kc.append(chips);
+    kc.append(el("h3", "", "Requisitos detectados en la oferta"),
+      el("p", "muted", "Verde: ya están en tu CV. Rojo: sumalos solo si realmente aplican a tu experiencia."));
+    const addChips = (title, c) => {
+      if (!c.found.length && !c.miss.length) return;
+      kc.append(el("strong", "", title));
+      const chips = el("div", "chips");
+      c.found.forEach(w => chips.append(el("span", "chip ok", w)));
+      c.miss.forEach(w => chips.append(el("span", "chip miss", w)));
+      kc.append(chips);
+    };
+    addChips("Excluyentes", r.cov.must);
+    addChips("Deseables", r.cov.nice);
     root.append(kc);
   }
   root.hidden = false;
@@ -228,8 +163,8 @@ $("atsForm").addEventListener("submit", async e => {
   const btn = $("btn");
   btn.disabled = true; btn.textContent = "Analizando…";
   try {
-    const { text, pages } = await extractText(currentFile);
-    const result = analyze(text, pages, $("job").value);
+    const cv = ATSEngine.parseCV(await ATSEngine.extract(currentFile));
+    const result = ATSEngine.analyze(cv, $("job").value);
     render(result);
     saveLead(email, phone, result.score);
   } catch (err) {
