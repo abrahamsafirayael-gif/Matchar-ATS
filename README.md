@@ -1,24 +1,145 @@
 # Matchar ATS
 
-Plataforma web de directorio de talento y gestión administrativa desarrollada en HTML, CSS y JavaScript puro, integrada con **Supabase Auth** y desplegada en **GitHub Pages**.
+**Tu CV, leído como lo lee un ATS. Tus candidatos, rankeados en minutos.**
 
-## Archivos del proyecto
+Matchar ATS es una plataforma web en español para dos públicos:
 
-- `index.html`: Interfaz profesional en tonos celestes y azules con directorio público de candidatos, tarjeta de tarifas y panel de administración oculto para visitantes.
-- `app.js`: Lógica de autenticación con Supabase, verificación estricta del correo administrador, búsqueda/filtrado de candidatos y sincronización de precios.
-- `supabase-setup.sql`: Script SQL para crear la tabla `config_precios` con políticas **Row Level Security (RLS)** que permiten lectura pública y escritura únicamente al administrador.
-- `.github/workflows/deploy.yml`: Flujo automático de despliegue para GitHub Pages.
+- **Candidatos:** descubren si su CV supera los filtros automáticos de selección antes de postularse.
+- **Consultoras de RR.HH.:** cargan una vacante, suben decenas de CVs y reciben un ranking explicado, con opción de anonimizar los perfiles.
 
-## Instalación paso a paso
+Todo el análisis ocurre **en el navegador**. Los CVs no se suben a ningún servidor.
 
-1. **Configurar Supabase:**
-   - Abrí el **SQL Editor** de tu proyecto en Supabase y ejecutá el contenido de `supabase-setup.sql`.
-   - Si tu cuenta de administrador (`abrahamsafirayael@gmail.com`) se registró con Google (OAuth), descomentá y ejecutá el bloque `UPDATE auth.users` al final de `supabase-setup.sql` para asignarle una contraseña.
-   - Copiá tu clave pública (`sb_publishable_...`) desde **Project Settings → API Keys**.
+---
 
-2. **Configurar `app.js`:**
-   - Abrí `app.js` y pegá tu clave completa en `SUPABASE_KEY`.
+## ¿Qué problema resuelve?
 
-3. **Publicar en GitHub Pages:**
-   - Subí `index.html`, `app.js` y `.github/workflows/deploy.yml` a la raíz del repositorio `Matchar-ATS`.
-   - En **Settings → Pages**, seleccioná **GitHub Actions** como fuente de publicación.
+Muchas empresas filtran los CVs con un ATS (*Applicant Tracking System*) antes de que una persona los lea. Un diseño en dos columnas, una tabla o un PDF escaneado pueden hacer que un buen candidato sea descartado sin que nadie lo vea.
+
+Del otro lado, las consultoras pasan horas ordenando CVs a mano en planillas.
+
+Matchar ATS ataca las dos puntas del problema.
+
+---
+
+## Para candidatos: el analizador gratuito
+
+📄 `analizador.html`
+
+Subí tu CV (PDF, DOCX o TXT) y obtené:
+
+- **Un puntaje de 0 a 100** con qué está bien, qué mejorar y qué es crítico.
+- **Cómo lo leería cada ATS:** Workday, Oracle Taleo, Greenhouse, Lever e iCIMS, cada uno con sus propias señales de riesgo.
+- **Avisos de formato:** columnas, tablas, imágenes, PDF escaneados, símbolos que se leen mal.
+- **Coincidencia con la oferta:** pegá el aviso y mirá qué requisitos tu CV ya cubre y cuáles faltan.
+- **Datos de contacto:** email obligatorio, teléfono opcional.
+
+## Para consultoras: ranking masivo de CVs
+
+🏢 `consultoras.html`
+
+1. **Pegá la vacante.** El sistema detecta los requisitos excluyentes, los deseables, los años de experiencia y la formación mínima. Todo es editable.
+2. **Subí hasta 100 CVs** de una sola vez.
+3. **Recibí el ranking**, con la explicación de cada puntaje:
+   - Qué excluyentes cumple cada candidato y cuáles le faltan.
+   - Años de experiencia calculados a partir de las fechas del CV.
+   - Cómo lo leería el ATS que elijas.
+   - Alertas de formato.
+4. **Anonimizá** para presentar perfiles sin nombre, email, teléfono ni nombre de archivo.
+5. **Exportá a CSV** o **imprimí a PDF** para compartir con tu cliente.
+
+El puntaje combina: excluyentes (50 %), deseables (15 %), experiencia (15 %), formación (5 %) y legibilidad ATS (15 %).
+
+---
+
+## Cómo funciona
+
+| Etapa | Qué pasa |
+|---|---|
+| Lectura | Extrae el texto de PDF (pdf.js) y DOCX (mammoth) y detecta columnas, tablas e imágenes. |
+| Parseo | Identifica contacto, secciones, períodos laborales, años de experiencia y formación. |
+| Matching | Compara contra los requisitos con sinónimos (por ejemplo, "planillas de cálculo" cuenta como Excel). Taleo exige la palabra exacta. |
+| Perfiles ATS | Pondera cada factor según la sensibilidad típica de cada sistema. |
+| Ranking | Ordena candidatos y explica cada puntaje. |
+
+---
+
+## Lo que tenés que saber
+
+- **Los perfiles ATS son estimaciones.** Se basan en comportamientos generales de cada sistema. No son los algoritmos oficiales ni un puntaje real de esas empresas, y la aplicación lo aclara en pantalla.
+- **El puntaje ayuda a priorizar, no a decidir.** La decisión final siempre es de la persona que recluta.
+- **PDF escaneados:** si el CV es una imagen, no hay texto que leer. La herramienta lo detecta y lo avisa.
+- **Las tablas se detectan solo en DOCX.** En PDF se detectan las columnas.
+
+---
+
+## Privacidad
+
+- Los CVs se procesan localmente y **no se envían ni se guardan**.
+- Solo el email y el teléfono (si el candidato los completa y acepta) se guardan en una tabla de Supabase, y únicamente si activás esa opción.
+- Hay casilla de consentimiento obligatoria antes de analizar.
+- Los visitantes pueden insertar contactos pero no leerlos: solo el administrador los ve desde su panel de Supabase.
+- Las páginas usan una política de seguridad de contenido (CSP) estricta.
+
+> Si guardás datos personales de candidatos, publicá una política de privacidad en el sitio.
+
+---
+
+## Instalación
+
+Es un sitio estático: no hay build ni servidor propio.
+
+1. Subí los archivos a la raíz de tu repositorio.
+2. Activá **GitHub Pages** (Settings → Pages → Deploy from a branch).
+3. Abrí `https://<tu-usuario>.github.io/<tu-repo>/`.
+
+### Estructura
+
+```
+├── index.html          Directorio de candidatos
+├── app.js              Lógica del directorio y panel de administración
+├── analizador.html     Analizador gratuito para candidatos
+├── analizador.js
+├── consultoras.html    Ranking masivo para consultoras
+├── consultoras.js
+└── ats-engine.js       Motor de análisis compartido
+```
+
+### Guardar contactos en Supabase (opcional)
+
+1. En `analizador.js`, completá `SUPABASE_ANON_KEY` con la clave pública (*anon / publishable*) de tu proyecto.
+2. Ejecutá en **Supabase → SQL Editor** el SQL que está comentado al inicio de `analizador.js`. Crea la tabla `ats_leads` con permiso solo de inserción.
+3. **Nunca** pegues la clave `service_role` en el navegador.
+
+---
+
+## Estado y hoja de ruta
+
+**Disponible hoy**
+- [x] Analizador individual con perfiles por ATS
+- [x] Ranking masivo para consultoras
+- [x] Anonimización, exportación a CSV e impresión
+- [x] Directorio de candidatos con panel de administración (Supabase Auth)
+
+**Próximas etapas**
+- [ ] Cuentas para consultoras (login)
+- [ ] Tres planes con precios y límites editables desde el panel
+- [ ] Suscripción mensual con Mercado Pago y Stripe
+- [ ] Marca blanca: logo, colores y dominio propio por consultora
+- [ ] Informe en PDF para presentar ternas al cliente
+- [ ] Bot de WhatsApp para analizar CVs
+
+---
+
+## Tecnologías
+
+HTML, CSS y JavaScript sin frameworks · [pdf.js](https://mozilla.github.io/pdf.js/) · [mammoth.js](https://github.com/mwilliamson/mammoth.js) · [Supabase](https://supabase.com/) · GitHub Pages
+
+---
+
+## Contacto
+
+¿Sos consultora y querés probarlo con tu equipo? Escribinos a **soportematch.ar@gmail.com**.
+
+---
+
+© 2026 Matchar ATS. Todos los derechos reservados.
