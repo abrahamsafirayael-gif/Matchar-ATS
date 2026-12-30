@@ -1,409 +1,234 @@
 (() => {
   'use strict';
 
-  /* =========================================================================
-     CONFIGURACIÓN DE SUPABASE Y ADMINISTRADOR ÚNICO
-     ========================================================================= */
+  // Evita que otro sitio cargue la página dentro de un marco (clickjacking).
+  if (window.top !== window.self) {
+    document.documentElement.textContent = '';
+    return;
+  }
+
+  // La clave "publishable" es pública por diseño. La protección real está en
+  // supabase-setup.sql: la base de datos solo acepta cambios de la administradora.
   const SUPABASE_URL = 'https://lstgvlmrgbohhnolivjj.supabase.co';
-  // Pegá acá tu clave pública completa (sb_publishable_...) desde Supabase -> Project Settings -> API Keys
   const SUPABASE_KEY = 'sb_publishable_okWo-ySY8-aWaaKUNy1t8g_jL7csE-n';
 
-  const ADMIN_EMAILS = [
-    'abrahamsafirayael@gmail.com'
-  ];
-
-  const STORAGE_KEY = 'matchar_ats_public_v2';
-
-  const defaultCandidates = [
-    {
-      id: 'c-1',
-      name: 'Lucía Fernández',
-      role: 'Analista Contable & Impuestos',
-      area: 'Administración',
-      location: 'Rosario, Santa Fe',
-      skills: ['ARCA', 'IVA', 'Ganancias', 'Excel', 'Tango']
-    },
-    {
-      id: 'c-2',
-      name: 'Martín Gómez',
-      role: 'QA Tester Manual & API',
-      area: 'Tecnología',
-      location: 'Córdoba',
-      skills: ['QA', 'Postman', 'SQL', 'Gherkin', 'Git']
-    },
-    {
-      id: 'c-3',
-      name: 'Camila Torres',
-      role: 'Ejecutiva Comercial & E-commerce',
-      area: 'Comercial',
-      location: 'Pergamino, Buenos Aires',
-      skills: ['Ventas', 'CRM', 'Tienda Nube', 'Atención al cliente']
-    }
-  ];
-
-  let state = loadLocalCache();
-  let sbClient = null;
-  let verifiedUser = null; // Solo se llena con sesión real verificada por Supabase Auth
-
   const $ = (id) => document.getElementById(id);
+  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
-  function loadLocalCache() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        return {
-          priceUsd: 30,
-          priceArs: 35000,
-          search: '',
-          area: 'Todas',
-          candidates: structuredClone(defaultCandidates)
-        };
-      }
-      const parsed = JSON.parse(raw);
-      return {
-        priceUsd: Number(parsed.priceUsd) > 0 ? Number(parsed.priceUsd) : 30,
-        priceArs: Number(parsed.priceArs) > 0 ? Number(parsed.priceArs) : 35000,
-        search: typeof parsed.search === 'string' ? parsed.search : '',
-        area: typeof parsed.area === 'string' ? parsed.area : 'Todas',
-        candidates: Array.isArray(parsed.candidates) && parsed.candidates.length
-          ? parsed.candidates
-          : structuredClone(defaultCandidates)
-      };
-    } catch (_) {
-      return {
-        priceUsd: 30,
-        priceArs: 35000,
-        search: '',
-        area: 'Todas',
-        candidates: structuredClone(defaultCandidates)
-      };
-    }
-  }
-
-  function saveLocalCache() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
-  }
-
-  function isVerifiedAdmin() {
-    if (!verifiedUser || !verifiedUser.email) return false;
-    const email = verifiedUser.email.toLowerCase().trim();
-    return ADMIN_EMAILS.map((e) => e.toLowerCase().trim()).includes(email);
-  }
+  let isAdmin = false;
+  let candidates = [];
+  let candidatesState = 'loading'; // 'loading' | 'ok' | 'error'
 
   function notify(msg, kind = 'ok') {
     const box = $('statusMsg');
-    if (!box) return;
     box.textContent = msg;
     box.className = `alert ${kind}`;
     box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
   }
 
-  function esc(str) {
-    return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[ch]));
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
   }
 
-  function renderPrices() {
-    const usd = Number(state.priceUsd) || 30;
-    const ars = Number(state.priceArs) || 35000;
-    if ($('displayUsd')) $('displayUsd').textContent = `USD ${usd}`;
-    if ($('displayArs')) $('displayArs').textContent = `o $${ars.toLocaleString('es-AR')} en pesos argentinos`;
-    if ($('priceUsdInput')) $('priceUsdInput').value = usd;
-    if ($('priceArsInput')) $('priceArsInput').value = ars;
+  /* ---------- Pantalla ---------- */
+
+  function renderAccess() {
+    $('adminNav').hidden = !isAdmin;
+    $('adminSection').hidden = !isAdmin;
+    $('authSection').hidden = isAdmin || location.hash !== '#admin';
   }
 
-  function renderAuth() {
-    const admin = isVerifiedAdmin();
-    const badge = $('sessionBadge');
-    const conn = $('connStatus');
-    const loginForm = $('loginForm');
-    const sessionBox = $('activeSessionBox');
-    const sessionText = $('activeSessionText');
-    const adminSec = $('adminSection');
-    const navBtn = $('navAuthBtn');
+  function renderPrices(usd, ars) {
+    $('displayUsd').textContent = `USD ${Number(usd).toLocaleString('es-AR')}`;
+    $('displayArs').textContent = `o $${Number(ars).toLocaleString('es-AR')} en pesos argentinos`;
+    $('priceUsdInput').value = usd;
+    $('priceArsInput').value = ars;
+  }
 
-    const hasKey = Boolean(SUPABASE_KEY && SUPABASE_KEY.trim().length > 10);
-    if (conn) {
-      if (hasKey && window.supabase) {
-        conn.textContent = 'Supabase activo';
-        conn.className = 'badge admin';
-      } else {
-        conn.textContent = 'Falta SUPABASE_KEY';
-        conn.className = 'badge warn';
-      }
+  function candidateCard(c) {
+    const card = el('article', { className: 'cand-item' },
+      el('div', {},
+        el('h3', { textContent: c.name }),
+        el('p', { className: 'muted', textContent: `${c.role} · ${c.area} · ${c.location || 'Argentina'}` }),
+        el('div', { className: 'tags' },
+          ...(c.skills || []).map((s) => el('span', { className: 'tag', textContent: s })))));
+    if (isAdmin) {
+      card.append(el('button', {
+        type: 'button', className: 'danger small', textContent: 'Quitar',
+        onclick: () => removeCandidate(c)
+      }));
     }
-
-    if (badge) {
-      if (verifiedUser?.email) {
-        badge.textContent = admin ? `Admin · ${verifiedUser.email}` : verifiedUser.email;
-        badge.className = admin ? 'badge admin' : 'badge';
-      } else {
-        badge.textContent = 'Visitante';
-        badge.className = 'badge';
-      }
-    }
-
-    if (navBtn) {
-      navBtn.textContent = admin ? 'Panel Admin' : 'Acceso Admin';
-    }
-
-    if (loginForm && sessionBox) {
-      if (verifiedUser?.email) {
-        loginForm.hidden = true;
-        sessionBox.hidden = false;
-        if (sessionText) {
-          sessionText.textContent = admin
-            ? `Sesión verificada como Administrador (${verifiedUser.email}).`
-            : `Sesión iniciada como ${verifiedUser.email} (cuenta sin permisos de administrador).`;
-        }
-      } else {
-        loginForm.hidden = false;
-        sessionBox.hidden = true;
-      }
-    }
-
-    if (adminSec) {
-      adminSec.hidden = !admin;
-    }
+    return card;
   }
 
   function renderCandidates() {
-    const listEl = $('candidatesList');
-    const countEl = $('candCount');
-    if (!listEl) return;
+    const list = $('candidatesList');
+    const count = $('candCount');
+    const message = (text) => list.replaceChildren(el('p', { className: 'muted', textContent: text }));
 
-    const admin = isVerifiedAdmin();
-    const q = (state.search || '').toLowerCase().trim();
-    const area = state.area || 'Todas';
+    count.hidden = candidatesState !== 'ok';
+    if (candidatesState === 'loading') return message('Cargando perfiles…');
+    if (candidatesState === 'error') return message('No se pudieron cargar los perfiles. Probá recargar la página en unos minutos.');
 
-    const filtered = state.candidates.filter((c) => {
-      const matchArea = area === 'Todas' || c.area === area;
-      if (!matchArea) return false;
-      if (!q) return true;
-      const hay = `${c.name} ${c.role} ${c.area} ${c.location} ${(c.skills || []).join(' ')}`.toLowerCase();
-      return hay.includes(q);
-    });
+    const q = $('searchInput').value.toLowerCase().trim();
+    const area = $('areaSelect').value;
+    const filtered = candidates.filter((c) =>
+      (area === 'Todas' || c.area === area) &&
+      (!q || [c.name, c.role, c.area, c.location, ...(c.skills || [])].join(' ').toLowerCase().includes(q)));
 
-    if (countEl) {
-      countEl.textContent = `${filtered.length} candidato${filtered.length === 1 ? '' : 's'}`;
-    }
-
+    count.textContent = `${filtered.length} candidato${filtered.length === 1 ? '' : 's'}`;
     if (!filtered.length) {
-      listEl.innerHTML = '<p class="muted">No se encontraron candidatos con ese filtro.</p>';
-      return;
+      return message(candidates.length ? 'No se encontraron candidatos con ese filtro.' : 'Todavía no hay perfiles publicados.');
     }
-
-    listEl.innerHTML = filtered.map((c) => `
-      <article class="cand-item">
-        <div>
-          <h3>${esc(c.name)}</h3>
-          <p class="muted">${esc(c.role)} · ${esc(c.area)} · ${esc(c.location || 'Argentina')}</p>
-          <div class="tags">
-            ${(c.skills || []).map((s) => `<span class="tag">${esc(s)}</span>`).join('')}
-          </div>
-        </div>
-        ${admin ? `<button type="button" class="danger small" data-del="${esc(c.id)}">Quitar</button>` : ''}
-      </article>
-    `).join('');
+    list.replaceChildren(...filtered.map(candidateCard));
   }
 
-  function renderAll() {
-    renderPrices();
-    renderAuth();
+  /* ---------- Datos ---------- */
+
+  async function loadPrices() {
+    const { data, error } = await sb.from('config_precios').select('usd, ars').eq('id', 1).maybeSingle();
+    if (!error && data) renderPrices(data.usd, data.ars);
+  }
+
+  async function loadCandidates() {
+    const { data, error } = await sb.from('candidatos')
+      .select('id, name, role, area, location, skills')
+      .order('id', { ascending: false });
+    candidatesState = error ? 'error' : 'ok';
+    candidates = error ? [] : data;
     renderCandidates();
   }
 
-  async function loadPricesFromSupabase() {
-    if (!sbClient) return;
-    try {
-      const { data, error } = await sbClient
-        .from('config_precios')
-        .select('usd, ars')
-        .eq('id', 1)
-        .maybeSingle();
-
-      if (!error && data) {
-        if (Number(data.usd) > 0) state.priceUsd = Number(data.usd);
-        if (Number(data.ars) > 0) state.priceArs = Number(data.ars);
-        if ($('priceSourceNote')) $('priceSourceNote').textContent = 'Sincronizado en tiempo real';
-        saveLocalCache();
-        renderPrices();
-      }
-    } catch (_) {}
+  async function removeCandidate(c) {
+    if (!window.confirm(`¿Quitar a ${c.name} del directorio?`)) return;
+    const { data, error } = await sb.from('candidatos').delete().eq('id', c.id).select('id');
+    if (error || !data.length) return notify('No se pudo eliminar el perfil.', 'err');
+    notify('Candidato eliminado del directorio.');
+    await loadCandidates();
   }
 
-  async function initSupabase() {
-    if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY || SUPABASE_KEY.trim().length < 10) {
-      return;
+  /* ---------- Sesión ---------- */
+
+  // Quién es administradora lo decide la base de datos, no el navegador.
+  async function checkAdmin(session) {
+    let admin = false;
+    if (session) {
+      const { data, error } = await sb.rpc('is_admin');
+      admin = !error && data === true;
     }
-    try {
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY.trim());
+    isAdmin = admin;
+    renderAccess();
+    renderCandidates();
+    return admin;
+  }
 
-      const { data } = await sbClient.auth.getSession();
-      verifiedUser = data?.session?.user || null;
-      renderAll();
+  /* ---------- Eventos ---------- */
 
-      sbClient.auth.onAuthStateChange((_event, session) => {
-        verifiedUser = session?.user || null;
-        renderAll();
-      });
+  // Deshabilita el botón mientras se envía y muestra cualquier fallo de red.
+  function onSubmit(formId, buttonId, action) {
+    $(formId).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return notify('No se pudo conectar. Recargá la página.', 'err');
+      $(buttonId).disabled = true;
+      try {
+        await action(e.target);
+      } catch (_) {
+        notify('Hubo un problema de conexión. Probá de nuevo.', 'err');
+      } finally {
+        $(buttonId).disabled = false;
+      }
+    });
+  }
 
-      await loadPricesFromSupabase();
-    } catch (err) {
-      console.warn('Error inicializando Supabase:', err);
+  onSubmit('loginForm', 'btnSignIn', async (form) => {
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $('loginEmail').value.trim(),
+      password: $('loginPassword').value
+    });
+    if (error) {
+      return notify(error.status === 400 ? 'Correo o contraseña incorrectos.' : `No se pudo iniciar sesión: ${error.message}`, 'err');
     }
-  }
-
-  function bindEvents() {
-    $('navAuthBtn')?.addEventListener('click', () => {
-      const target = isVerifiedAdmin() ? $('adminSection') : $('authSection');
-      target?.scrollIntoView({ behavior: 'smooth' });
-    });
-
-    $('loginForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = ($('loginEmail')?.value || '').trim();
-      const password = $('loginPassword')?.value || '';
-
-      if (!sbClient) {
-        notify('Falta configurar SUPABASE_KEY en app.js para validar el inicio de sesión.', 'err');
-        return;
-      }
-
-      const btn = $('btnSignIn');
-      if (btn) btn.disabled = true;
-
-      const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-
-      if (btn) btn.disabled = false;
-
-      if (error) {
-        notify(`Acceso denegado: ${error.message}`, 'err');
-        return;
-      }
-
-      verifiedUser = data?.user || null;
-      renderAll();
-
-      if (isVerifiedAdmin()) {
-        notify('Bienvenida, Safira. Panel de administración habilitado.', 'ok');
-        $('adminSection')?.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        notify('Sesión iniciada, pero este correo no tiene permisos de administrador.', 'err');
-      }
-    });
-
-    $('btnSignOut')?.addEventListener('click', async () => {
-      if (sbClient) {
-        await sbClient.auth.signOut().catch(() => {});
-      }
-      verifiedUser = null;
-      renderAll();
-      notify('Sesión cerrada correctamente.', 'ok');
-    });
-
-    $('priceForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!isVerifiedAdmin()) {
-        notify('Acción no autorizada: se requiere sesión de administrador verificada.', 'err');
-        return;
-      }
-
-      const usd = Number($('priceUsdInput')?.value);
-      const ars = Number($('priceArsInput')?.value);
-      if (!usd || usd < 1 || !ars || ars < 1) {
-        notify('Ingresá montos válidos en USD y ARS.', 'err');
-        return;
-      }
-
-      state.priceUsd = usd;
-      state.priceArs = ars;
-      saveLocalCache();
-      renderPrices();
-
-      if (sbClient) {
-        const { error } = await sbClient
-          .from('config_precios')
-          .upsert({ id: 1, usd, ars }, { onConflict: 'id' });
-
-        if (error) {
-          notify(`Precios actualizados localmente (revisá política RLS en Supabase: ${error.message}).`, 'err');
-          return;
-        }
-      }
-
-      notify('Precios actualizados y guardados en Supabase.', 'ok');
-    });
-
-    $('searchInput')?.addEventListener('input', (e) => {
-      state.search = e.target.value;
-      saveLocalCache();
-      renderCandidates();
-    });
-
-    $('areaSelect')?.addEventListener('change', (e) => {
-      state.area = e.target.value;
-      saveLocalCache();
-      renderCandidates();
-    });
-
-    $('addCandForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!isVerifiedAdmin()) {
-        notify('Solo el administrador puede agregar candidatos.', 'err');
-        return;
-      }
-
-      const name = ($('candName')?.value || '').trim();
-      const role = ($('candRole')?.value || '').trim();
-      const area = $('candArea')?.value || 'Tecnología';
-      const location = ($('candLoc')?.value || '').trim();
-      const skills = ($('candSkills')?.value || '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-      if (!name || !role) {
-        notify('Completá nombre y especialidad del candidato.', 'err');
-        return;
-      }
-
-      state.candidates.unshift({
-        id: 'c-' + Date.now().toString(36),
-        name,
-        role,
-        area,
-        location,
-        skills: skills.length ? skills : ['General']
-      });
-      saveLocalCache();
-      renderCandidates();
-      e.target.reset();
-      notify('Candidato publicado en el directorio.', 'ok');
-    });
-
-    $('candidatesList')?.addEventListener('click', (e) => {
-      if (!isVerifiedAdmin()) return;
-      const btn = e.target.closest('[data-del]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-del');
-      state.candidates = state.candidates.filter((c) => c.id !== id);
-      saveLocalCache();
-      renderCandidates();
-      notify('Candidato eliminado del directorio.', 'ok');
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    bindEvents();
-    renderAll();
-    initSupabase();
+    if (!(await checkAdmin(data.session))) {
+      await sb.auth.signOut();
+      return notify('Esta cuenta no tiene acceso de administración.', 'err');
+    }
+    form.reset();
+    notify('Bienvenida, Safira. Panel de administración habilitado.');
+    $('adminSection').scrollIntoView({ behavior: 'smooth' });
   });
+
+  onSubmit('priceForm', 'btnSavePrices', async () => {
+    const usd = Number($('priceUsdInput').value);
+    const ars = Number($('priceArsInput').value);
+    if (!(usd >= 1) || !(ars >= 1)) return notify('Ingresá montos válidos en USD y ARS.', 'err');
+
+    const { data, error } = await sb.from('config_precios')
+      .upsert({ id: 1, usd, ars, updated_at: new Date().toISOString() })
+      .select('usd, ars')
+      .single();
+    if (error) return notify('No se pudieron guardar los precios. Volvé a iniciar sesión e intentá de nuevo.', 'err');
+
+    renderPrices(data.usd, data.ars);
+    notify('Precios guardados. Ya los ven todos los visitantes.');
+  });
+
+  onSubmit('addCandForm', 'btnAddCand', async (form) => {
+    const name = $('candName').value.trim();
+    const role = $('candRole').value.trim();
+    if (!name || !role) return notify('Completá nombre y especialidad del candidato.', 'err');
+
+    const skills = $('candSkills').value.split(',').map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 20);
+    const { error } = await sb.from('candidatos').insert({
+      name,
+      role,
+      area: $('candArea').value,
+      location: $('candLoc').value.trim(),
+      skills: skills.length ? skills : ['General']
+    });
+    if (error) return notify('No se pudo publicar el perfil. Volvé a iniciar sesión e intentá de nuevo.', 'err');
+
+    form.reset();
+    notify('Candidato publicado en el directorio.');
+    await loadCandidates();
+  });
+
+  $('btnSignOut').addEventListener('click', async () => {
+    // "local" borra la sesión de este navegador aunque falle la red.
+    await sb.auth.signOut({ scope: 'local' });
+    history.replaceState(null, '', location.pathname + location.search);
+    await checkAdmin(null);
+    notify('Sesión cerrada correctamente.');
+  });
+
+  $('navAdminBtn').addEventListener('click', () => $('adminSection').scrollIntoView({ behavior: 'smooth' }));
+  $('searchInput').addEventListener('input', renderCandidates);
+  $('areaSelect').addEventListener('change', renderCandidates);
+
+  function showLoginFromHash() {
+    renderAccess();
+    if (!$('authSection').hidden) $('authSection').scrollIntoView();
+  }
+  window.addEventListener('hashchange', showLoginFromHash);
+
+  /* ---------- Inicio ---------- */
+
+  showLoginFromHash();
+
+  if (!sb) {
+    candidatesState = 'error';
+    renderCandidates();
+    return;
+  }
+
+  // setTimeout evita bloquear el cliente de Supabase desde su propio aviso.
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'INITIAL_SESSION' || event === 'SIGNED_OUT') {
+      setTimeout(() => checkAdmin(session), 0);
+    }
+  });
+  loadPrices();
+  loadCandidates();
 })();
