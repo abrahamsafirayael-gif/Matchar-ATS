@@ -31,7 +31,7 @@
     if (admin) {
       const o = await sb.rpc("is_owner"); isOwner = !o.error && o.data === true;
       $("aForm").hidden = !isOwner;
-      loadVacantes(); loadAdmins();
+      loadVacantes(); loadAdmins(); loadPlanes(); loadConsultoras();
     }
     return admin;
   }
@@ -133,6 +133,53 @@
     });
   }
   $("pSel").addEventListener("change", loadPost);
+
+
+  /* ---------- planes y consultoras ---------- */
+  const inp = (type, val, w) => { const i = el("input"); i.type = type; i.value = val; i.style.width = w || "90px"; return i; };
+  async function loadPlanes() {
+    const tb = $("plRows"); tb.replaceChildren();
+    const { data, error } = await sb.from("planes").select("*").order("orden");
+    if (error) { tb.append(el("tr")); return; }
+    data.forEach(p => {
+      const tr = el("tr"); const f = { n: inp("text", p.nombre, "190px"), u: inp("number", p.precio_usd), us: inp("number", p.usuarios), c: inp("number", p.cvs_mes), v: inp("number", p.vacantes) };
+      const act = el("input"); act.type = "checkbox"; act.checked = p.activo; act.style.width = "auto";
+      [f.n, f.u, f.us, f.c, f.v].forEach(x => { const td = el("td"); td.append(x); tr.append(td); });
+      const ta = el("td"); ta.append(act); tr.append(ta);
+      const tb2 = el("td"); const b = el("button", "small", "Guardar"); b.type = "button";
+      b.addEventListener("click", async () => {
+        const row = { nombre: f.n.value.trim(), precio_usd: Number(f.u.value), usuarios: parseInt(f.us.value, 10), cvs_mes: parseInt(f.c.value, 10), vacantes: parseInt(f.v.value, 10), activo: act.checked };
+        if (!row.nombre || !(row.precio_usd >= 0) || !(row.usuarios >= 1) || !(row.cvs_mes >= 0) || !(row.vacantes >= -1)) return notify("Revisá los valores del plan.", "err");
+        const { error: e } = await sb.from("planes").update(row).eq("id", p.id);
+        notify(e ? "No se pudo guardar el plan." : "Plan guardado.", e ? "err" : "ok");
+      });
+      tb2.append(b); tr.append(tb2); tb.append(tr);
+    });
+  }
+  async function loadConsultoras() {
+    const tb = $("coRows"); tb.replaceChildren(); $("coEmpty").textContent = "";
+    const [{ data: pl }, { data, error }] = await Promise.all([sb.from("planes").select("id,nombre").order("orden"), sb.rpc("list_consultoras")]);
+    if (error) { $("coEmpty").textContent = "No se pudo cargar la lista."; return; }
+    if (!data.length) { $("coEmpty").textContent = "Todavía no hay consultoras registradas."; return; }
+    data.forEach(c => {
+      const tr = el("tr");
+      tr.append(el("td", "", c.nombre), el("td", "", c.email));
+      const sp = el("select"); const o0 = el("option", "", "(sin plan)"); o0.value = ""; sp.append(o0);
+      (pl || []).forEach(p => { const o = el("option", "", p.nombre); o.value = p.id; sp.append(o); }); sp.value = c.plan_id || "";
+      const se = el("select"); ["sin_plan", "activa", "vencida", "suspendida"].forEach(x => { const o = el("option", "", x); o.value = x; se.append(o); }); se.value = c.estado;
+      const dv = el("input"); dv.type = "date"; dv.value = c.vence_en ? c.vence_en.slice(0, 10) : "";
+      [sp, se, dv].forEach(x => { const td = el("td"); td.append(x); tr.append(td); });
+      tr.append(el("td", "", String(c.cvs_mes_actual)));
+      const td = el("td"); const b = el("button", "small", "Guardar"); b.type = "button";
+      b.addEventListener("click", async () => {
+        if (se.value === "activa" && !sp.value) return notify("Elegí un plan para activar.", "err");
+        const row = { plan_id: sp.value || null, estado: se.value, vence_en: dv.value ? new Date(dv.value + "T23:59:59-03:00").toISOString() : null };
+        const { error: e } = await sb.from("consultoras").update(row).eq("user_id", c.user_id);
+        notify(e ? "No se pudo guardar." : "Consultora actualizada.", e ? "err" : "ok");
+      });
+      td.append(b); tr.append(td); tb.append(tr);
+    });
+  }
 
   /* ---------- administradores ---------- */
   async function loadAdmins() {

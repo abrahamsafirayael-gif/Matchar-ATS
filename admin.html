@@ -275,6 +275,19 @@
         <p class="muted" id="pEmpty"></p>
       </section>
 
+      <section class="card">
+        <h2>Planes</h2>
+        <p class="muted">Lo que cambies acá lo ven las consultoras en su cuenta. Vacantes: -1 = sin límite.</p>
+        <div class="tw"><table><thead><tr><th>Plan</th><th>USD/mes</th><th>Usuarios</th><th>CVs/mes</th><th>Vacantes</th><th>Activo</th><th></th></tr></thead><tbody id="plRows"></tbody></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Consultoras</h2>
+        <p class="muted">Activá o cortá el plan de cada consultora. Una consultora sin plan activo no puede usar el ranking.</p>
+        <div class="tw"><table><thead><tr><th>Consultora</th><th>Correo</th><th>Plan</th><th>Estado</th><th>Vence</th><th>CVs este mes</th><th></th></tr></thead><tbody id="coRows"></tbody></table></div>
+        <p class="muted" id="coEmpty"></p>
+      </section>
+
       <section class="card" id="adminsCard">
         <h2>Administradores</h2>
         <p class="muted">Las personas habilitadas entran con su propio correo y contraseña. Primero tienen que tener cuenta en Supabase (Authentication → Users).</p>

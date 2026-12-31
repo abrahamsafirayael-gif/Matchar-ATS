@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/; style-src 'unsafe-inline'; connect-src https://cdnjs.cloudflare.com https://lstgvlmrgbohhnolivjj.supabase.co; worker-src blob: https://cdnjs.cloudflare.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Ranking de CVs para consultoras — Matchar ATS</title>
   <meta name="description" content="Rankeá decenas de CVs contra una vacante en minutos, con explicación de cada puntaje y opción de anonimizar.">
@@ -108,6 +108,7 @@
       <span class="actions">
         <a href="./planes.html" class="muted" style="font-weight:700;text-decoration:none">Planes</a>
         <a href="./analizador.html" class="muted" style="font-weight:700;text-decoration:none">Analizador individual</a>
+        <a href="./cuenta.html" class="muted" style="font-weight:700;text-decoration:none">Mi cuenta</a>
         <a href="./index.html" class="muted" style="font-weight:700;text-decoration:none">Directorio</a>
       </span>
     </div>
@@ -118,12 +119,14 @@
       <span class="badge">Para consultoras de RR.HH.</span>
       <h1>Rankeá decenas de CVs contra una vacante en minutos.</h1>
       <p>Cargá la búsqueda, ajustá los requisitos, subí hasta 100 CVs y obtené un ranking explicado: qué cumple cada candidato, qué le falta y cómo lo leería cada ATS. Todo se procesa en tu navegador; los CVs no se suben a ningún servidor.</p>
-      <p style="margin-top:10px"><span class="badge warn">Versión de prueba: sin cuentas ni planes todavía</span></p>
+      <p style="margin-top:10px"><span class="badge warn">Requiere cuenta de consultora con plan activo</span> <span class="muted" id="quota"></span></p>
     </div>
   </section>
 
   <main class="wrap main">
-    <section class="card" id="setup">
+    <section class="card" id="gate"><p class="muted">Verificando tu cuenta…</p></section>
+
+    <section class="card" id="setup" hidden>
       <div>
         <h2><span class="step">1</span>La vacante</h2>
         <p class="muted" style="margin-top:4px">Pegá el aviso y tocá "Detectar requisitos". Después podés editar todo a mano.</p>
@@ -219,7 +222,9 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
   <script src="./ats-engine.js"></script>
+  <script src="./acceso.js"></script>
   <script src="./consultoras.js"></script>
 </body>
 </html>

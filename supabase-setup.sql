@@ -163,7 +163,8 @@ create policy "solo admin" on public.candidatos for all to authenticated using (
 -- Vacantes: el público ve solo las activas; la administración, todas.
 grant select on public.vacantes to anon, authenticated;
 grant insert, update, delete on public.vacantes to authenticated;
-create policy "leer activas" on public.vacantes for select to anon, authenticated using (activa or public.is_admin());
+create policy "leer activas anon" on public.vacantes for select to anon using (activa);
+create policy "leer activas" on public.vacantes for select to authenticated using (activa or public.is_admin());
 create policy "solo admin" on public.vacantes for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Postulaciones: cualquiera puede postularse (solo insertar); solo la administración las ve.

@@ -1,5 +1,5 @@
-/* Ranking masivo de CVs — Matchar ATS (etapa 1, sin cuentas)
-   Los archivos se procesan en el navegador y no se envían a ningún servidor. */
+/* Ranking masivo de CVs — Matchar ATS
+   Requiere cuenta con plan activo (acceso.js). Los archivos se procesan en el navegador y no se envían a ningún servidor. */
 "use strict";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -84,6 +84,8 @@ $("btnRank").addEventListener("click", async () => {
     $("status").textContent = "Cargá al menos un requisito (detectalo desde el aviso o escribilo a mano).";
     return;
   }
+  try { await Acceso.consumir(files.length); }
+  catch (e) { $("status").textContent = e.message; return; }
   lastJob = job;
   const vendorId = $("vendorIn").value;
   const btn = $("btnRank"); btn.disabled = true;
