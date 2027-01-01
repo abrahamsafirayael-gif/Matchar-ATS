@@ -83,3 +83,7 @@ hr{border-color:var(--line)!important}
 .toggle button{background:transparent!important;color:#CBD5E1!important}
 .toggle button[aria-pressed="true"]{background:#0EA5E9!important;color:#05080F!important}
 .note input{background:#05080F;color:#F8FAFC;border:1px solid rgba(148,163,184,.3);border-radius:8px;padding:9px 10px}
+
+/* --- logo incrustado: se ve aunque la carpeta assets/ no esté subida --- */
+img.logo-img{width:40px!important;height:40px!important}
+img.logo-hero{width:84px!important;height:84px!important;max-width:84px!important;border-radius:20px;margin-bottom:6px}
