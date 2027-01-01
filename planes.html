@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/; connect-src https://lstgvlmrgbohhnolivjj.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Planes para consultoras — Matchar ATS</title>
+  <meta name="description" content="Planes mensuales de Matchar ATS para consultoras de RR.HH.: ranking de CVs explicado, anonimización y más.">
+  <link rel="icon" type="image/png" href="./assets/logo-matchar.png">
+  <style>
+    :root{
+      --navy:#0A2A52;--blue:#0B5ED7;--azure:#1477E0;--sky:#E3F2FD;--sky-soft:#F3F9FF;
+      --bg:#F7FBFF;--surface:#FFFFFF;--ink:#102A47;--muted:#47617D;--line:#D3E5F7;
+      --grad:linear-gradient(115deg,#0A4EA8 0%,#1477E0 60%,#2B95F6 100%);
+      --ok-ink:#116434;--ok-bg:#E6F7ED;--warn-bg:#FFF6E0;--warn-ink:#7C4A03;--warn-line:#F5D794;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+    .wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+    h1,h2,h3,p{margin:0}
+    header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+    .nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 0}
+    .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--navy);font-weight:800;font-size:20px}
+    .logo{width:40px;height:40px;border-radius:12px;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;box-shadow:0 6px 16px rgba(11,94,215,.22)}
+    .brand small{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.2}
+    .navlinks{display:flex;gap:16px;flex-wrap:wrap}
+    .navlinks a{color:var(--muted);font-weight:700;text-decoration:none;font-size:14px}
+    .hero{background:linear-gradient(155deg,#FFFFFF 0%,#EAF6FF 55%,#D4ECFD 100%);border-bottom:1px solid var(--line);padding:36px 0 40px;text-align:center}
+    .hero h1{font-size:clamp(26px,4vw,38px);line-height:1.12;letter-spacing:-.025em;color:var(--navy);margin:12px 0}
+    .hero p{color:var(--muted);font-size:16px;max-width:62ch;margin:0 auto}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--sky);color:#0A4EA8;border:1px solid #BBDDFB}
+    .badge.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}
+    main{padding:28px 0 64px;display:grid;gap:26px}
+    .toggle{display:flex;justify-content:center;gap:0;margin:0 auto;border:1px solid var(--line);border-radius:999px;background:#fff;padding:4px;width:fit-content}
+    .toggle button{border:0;background:transparent;padding:9px 20px;border-radius:999px;font:inherit;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}
+    .toggle button[aria-pressed="true"]{background:var(--grad);color:#fff}
+    .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+    @media(max-width:900px){.plans{grid-template-columns:1fr}}
+    .plan{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;display:grid;gap:14px;align-content:start;box-shadow:0 8px 26px rgba(10,66,128,.05);position:relative}
+    .plan.rec{border:2px solid var(--azure);box-shadow:0 18px 42px rgba(10,78,168,.18)}
+    .plan .ribbon{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;font-size:12px;font-weight:800;padding:4px 14px;border-radius:999px;white-space:nowrap}
+    .plan h2{font-size:20px;color:var(--navy)}
+    .plan .for{color:var(--muted);font-size:14px;min-height:42px}
+    .price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+    .price b{font-size:40px;letter-spacing:-.03em;color:var(--navy);line-height:1}
+    .price span{color:var(--muted);font-weight:600}
+    .ars{color:var(--muted);font-size:14px;min-height:22px}
+    .feat{list-style:none;padding:0;margin:0;display:grid;gap:9px;font-size:14px}
+    .feat li{display:flex;gap:9px;align-items:flex-start}
+    .feat .ic{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;margin-top:2px}
+    .ic.y{background:var(--ok-bg);color:var(--ok-ink)}
+    .ic.n{background:#F1F4F8;color:#8A99AB}
+    .feat .no{color:#8A99AB}
+    .soon{font-size:11px;font-weight:700;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);padding:1px 7px;border-radius:999px;margin-left:4px;white-space:nowrap}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:10px;border:1px solid #B7D9F8;font:inherit;font-weight:700;font-size:15px;text-decoration:none;background:var(--sky-soft);color:#0A4EA8;margin-top:6px}
+    .plan.rec .btn{background:var(--grad);color:#fff;border-color:transparent}
+    .btn:hover{filter:brightness(1.05)}
+    .note{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 22px;font-size:14px;color:var(--muted);display:grid;gap:6px}
+    .note strong{color:var(--navy)}
+    footer.footer{background:var(--navy);color:#D6E9FC;padding:24px 0;font-size:14px}
+    footer.footer a{color:#7CC4FA}
+  </style>
+  <link rel="stylesheet" href="./tema.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap nav">
+      <a class="brand" href="./index.html">
+        <img class="logo-img" src="./assets/logo-matchar.png" alt="" width="40" height="40">
+        <span class="wm-wrap"><span class="wm"><b>MATCH</b><i>AR</i><u>ATS</u></span><small>Talento y gestión profesional</small></span>
+      </a>
+      <nav class="navlinks">
+        <a href="./consultoras.html">Ranking de CVs</a>
+        <a href="./analizador.html">Analizador gratis</a>
+        <a href="./index.html">Directorio</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <span class="badge">Para consultoras de RR.HH.</span>
+      <h1>Elegí el plan que acompaña a tu consultora.</h1>
+      <p>Rankeá CVs contra tus vacantes con una explicación de cada puntaje. Sin instalar nada y sin que los CVs salgan de tu navegador.</p>
+      <p style="margin-top:12px"><span class="badge warn" id="payBadge">Suscripción mensual con Mercado Pago, en pesos argentinos.</span></p>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <div class="toggle" role="group" aria-label="Período de facturación">
+      <button type="button" id="btnMonthly" aria-pressed="true">Mensual</button>
+      <button type="button" id="btnYearly" aria-pressed="false">Anual (2 meses sin cargo)</button>
+    </div>
+
+    <div class="plans" id="plans"></div>
+
+    <section class="note" id="calc" aria-labelledby="calcT">
+      <h2 id="calcT" style="font-size:18px;color:var(--navy)">Calculadora USD → pesos argentinos</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+        <label style="display:grid;gap:4px;font-weight:700;font-size:13px">Monto en USD
+          <input type="number" id="calcUsd" min="0" step="1" value="33" style="width:150px"></label>
+        <div><div style="font-size:13px;color:var(--muted)">Equivale a</div><div id="calcArs" style="font-size:26px;font-weight:800">—</div></div>
+      </div>
+      <p id="calcOrigen" aria-live="polite"></p>
+      <p style="font-size:13px">El monto que se cobra lo calcula el servidor al suscribirte con la cotización vigente en ese momento; esta calculadora es informativa.</p>
+    </section>
+
+    <div class="note">
+      <p><strong>Cómo leer esta página.</strong> Las funciones marcadas <span class="soon">Próximamente</span> están en desarrollo. El límite de CVs por mes ya se controla en tu cuenta; los límites de usuarios y vacantes se activarán próximamente.</p>
+      <p>Los precios están en dólares. El valor en pesos se calcula con la cotización vigente (manual de la administración o automática, con su fecha) y puede cambiar. Los perfiles de lectura por ATS (Workday, Taleo, Greenhouse, Lever, iCIMS) son estimaciones, no puntajes oficiales de esas empresas.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <span>© 2026 Matchar ATS · Selección y gestión de talento</span>
+      <span><a href="./privacidad.html">Privacidad</a> · <a href="./terminos.html">Términos</a> · Contacto: <a href="mailto:soportematch.ar@gmail.com">soportematch.ar@gmail.com</a></span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
+  <script src="./gate.js"></script>
+  <script src="./planes.js"></script>
+</body>
+</html>
